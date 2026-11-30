@@ -45,3 +45,12 @@ yarn-debug.log*
 pnpm-debug.log*
 
 build-errors.txt
+.vercel
+.env*
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Windows system files
+desktop.ini

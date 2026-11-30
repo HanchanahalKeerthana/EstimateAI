@@ -12,6 +12,7 @@ import {
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement, RadialLinearScale } from 'chart.js';
 import { Bar, Radar, Doughnut } from 'react-chartjs-2';
 import ReactMarkdown from 'react-markdown';
+import { predictEffort } from './services/mlApi';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement, PointElement, LineElement, RadialLinearScale);
 ChartJS.defaults.font.family = "'Nunito Sans', ui-sans-serif, system-ui, sans-serif";
@@ -1085,11 +1086,7 @@ const validateMeaningfulText = async (
   text: string,
   field: string
 ): Promise<boolean> => {
-  const apiKey = aiService.getApiKey();
 
-  if (!apiKey) {
-    throw new Error('Gemini API key is missing. Please check your settings.');
-  }
 
   const prompt = `
 You are validating text for a project planning application.
@@ -1395,6 +1392,28 @@ export default function App() {
     setWizardStep(5);
 
     const initialEstimates = estimationEngine.calculateEstimates(wizardData.features, wizardData.assumptions, wizardData.techStack);
+    let mlPrediction = null;
+
+try {
+  mlPrediction = await predictEffort({
+    estimated_effort: initialEstimates.totalHours,
+    team_size: Number(wizardData.assumptions?.teamSize) || 3,
+    object_points: Math.max(1, (wizardData.features || []).filter(
+      (f: any) => f.accepted !== false
+    ).length),
+    development_type: String(wizardData.type || 'New Development'),
+    application_domain: String(wizardData.type || 'Business'),
+    programming_language: String(
+      wizardData.techStack?.find((t: any) =>
+        /programming language/i.test(String(t.category || ''))
+      )?.recommended || 'Java'
+    )
+  });
+
+  console.log('ML prediction:', mlPrediction);
+} catch (error) {
+  console.error('ML prediction unavailable:', error);
+}
     const initialConstraints = constraintEngine.analyze(wizardData, initialEstimates);
     const initialRisks = riskEngine.analyze(wizardData, initialEstimates);
     const aiAnalysis = await aiService.analyzeProject(wizardData, initialEstimates, initialConstraints, initialRisks);
@@ -1424,6 +1443,7 @@ export default function App() {
       createdAt: new Date().toISOString().split('T')[0],
       status: 'Analyzed',
       estimates,
+      mlPrediction,
       constraints,
       risks,
       feasibility,
@@ -2997,6 +3017,21 @@ ${JSON.stringify(costExplanationContext, null, 2)}
             <MetricCard title="Net Monthly Profit" value={formatINR(currentEstimates.financials.netMonthlyProfit)} icon={TrendingUp} sub={`Margin: ${currentEstimates.financials.profitMargin}% • Revenue ${formatINR(currentEstimates.financials.monthlyRevenue)}`} />
             <MetricCard title="Cost Recovery Time" value={formatRecoveryTime(currentEstimates.financials.breakEvenMonths)} icon={CheckCircle} sub={`ROI: ${currentEstimates.financials.roiPercentage}% • Based on current pricing and operating costs`} />
           </div>
+
+          <Card className="hoverable">
+            <div className="flex items-center justify-between gap-3">
+              <span className="ea-metric-title">Machine Learning Effort Prediction</span>
+              <span className="ea-icon-box"><Cpu className="w-[18px] h-[18px]" /></span>
+            </div>
+            {project.mlPrediction ? (
+              <>
+                <div className="ea-metric-value">{Number(project.mlPrediction.predicted_effort).toFixed(2)}</div>
+                <p className="ea-metric-sub">{project.mlPrediction.unit} · {project.mlPrediction.model}</p>
+              </>
+            ) : (
+              <p className="ea-metric-sub">ML prediction unavailable</p>
+            )}
+          </Card>
 
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 items-stretch">
             <Card className="xl:col-span-3 space-y-5">
