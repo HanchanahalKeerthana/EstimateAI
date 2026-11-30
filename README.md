@@ -16,6 +16,44 @@ EstimateAI is a web application that combines structured cost calculations with 
 - **Scenario Comparison:** Compare alternative project plans and estimated costs.
 - **Market Research:** Explore relevant market considerations.
 
+## Machine Learning Implementation
+
+EstimateAI includes a machine learning component that predicts project development effort based on project-related input features.
+
+- A Gradient Boosting model is trained using software project estimation data.
+- The trained model is saved and loaded using Joblib.
+- A Python FastAPI backend exposes an API endpoint for effort prediction.
+- The React frontend communicates with the backend through a dedicated ML API service.
+
+### ML Prediction Screenshot
+
+The following screenshot demonstrates the machine learning model's effort prediction running locally within EstimateAI.
+
+<img width="1600" height="847" alt="WhatsApp Image 2026-11-30 at 10 08 00 PM" src="https://github.com/user-attachments/assets/b4eaedc3-3e34-4ee2-b7b8-91dafc01d2a6" />
+
+
+### ML Model – Local Execution
+
+The ML backend currently runs separately from the frontend.
+
+**Terminal 1 – Frontend and Gemini API**
+
+```bash
+npx vercel dev --listen 5173
+```
+
+**Terminal 2 – ML Backend**
+
+```bash
+python ./ml/api.py
+```
+
+The ML backend runs at `http://127.0.0.1:8000`.
+
+**Deployment Note:** The Python ML backend is currently configured for local execution and has not yet been deployed as a cloud service. Therefore, ML effort predictions are available when running the complete application locally but are not available through the deployed Vercel application.
+
+The formula-based cost calculations and Gemini-powered explanations are separate features.
+
 ## Technology Stack
 
 - React
